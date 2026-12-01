@@ -25,7 +25,7 @@ px.defaults.template = "kojubu"
 
 st.markdown("""
 <style>
-.block-container {padding-top: 2.2rem; max-width: 1500px;}
+.block-container {padding-top: 2.2rem; max-width: 1800px;}
 h1 {font-size: 1.55rem !important; font-weight: 700 !important;}
 [data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"][data-border="true"]
     {background:#161a23; border:1px solid #2a2f3a !important; border-radius:12px;}
@@ -198,7 +198,7 @@ if raw_df is not None:
         unit_pivot_raw = unit_pivot_raw.reindex(columns=months_all, fill_value=0)
         unit_pivot_raw.columns = [int(c) for c in unit_pivot_raw.columns]
 
-        tab1, tab2 = st.tabs(["매출 현황", "영업 전략 인사이트"])
+        tab1, tab2, tab3 = st.tabs(["매출 현황", "영업 전략 인사이트", "영업계획 월력"])
 
         # ══════════════════════════════════════════
         # TAB 1 : 매출 현황
@@ -513,6 +513,126 @@ if raw_df is not None:
                 st.caption("변동: 전월 대비 ±50% 이상이면 급증 / 급감 표시")
                 t = t[['부대명', '등급', '누적매출', '월평균', pcol, ccol, '증감률', '변동']]
                 show_table(t, num_cols=['누적매출', '월평균', pcol, ccol], pct_cols=['증감률'], height=420)
+
+        # ══════════════════════════════════════════
+        # TAB 3 : 영업계획 월력 (월력에 직접 입력 + 추천 부대·근거 + 메모 + 인쇄)
+        # ══════════════════════════════════════════
+        with tab3:
+            import calendar as _cal
+            import math
+            import streamlit.components.v1 as components
+            from auto import plan as pl
+            st.markdown(f"<style>{pl.CSS}</style>", unsafe_allow_html=True)
+            if 'plan_cells' not in st.session_state:
+                st.session_state.plan_cells = {}   # {'2026-12-01|본부장': '부대(지역)/품목\n...'}
+                st.session_state.plan_memo = {}    # {'2026-12': '메모'}
+            CELLS, MEMO = st.session_state.plan_cells, st.session_state.plan_memo
+            DY = datetime.now(KST).year
+            today_d = datetime.now(KST).date()
+
+            def _pl_import():
+                f = st.session_state.get('pl_up')
+                if f is None:
+                    return
+                try:
+                    cells, memo = pl.from_json(f.getvalue().decode('utf-8'))
+                except Exception as e:
+                    st.session_state['pl_up_err'] = str(e)
+                    return
+                st.session_state.pop('pl_up_err', None)
+                st.session_state.plan_cells, st.session_state.plan_memo = cells, memo
+                for k in list(st.session_state.keys()):       # 입력칸 값 초기화 → 새 데이터로 다시 채움
+                    if k.startswith(("plb_", "plt_", "pl_memo_")):
+                        del st.session_state[k]
+
+            f1, f2, f3, f4 = st.columns([1, 1, 4, 1.3])
+            Y = f1.selectbox("연도", [DY, DY + 1], format_func=lambda x: f"{x}년", key='pl_year')
+            M = f2.selectbox("월", list(range(1, 13)), index=TARGET_M - 1, format_func=lambda x: f"{x}월", key='pl_month')
+            ym = f"{Y}-{M:02d}"
+            chip_ph = f3.empty()
+            with f4:
+                st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+                print_ph = st.empty()
+
+            hist = [m for m in months_all if m <= M] if Y == DY else list(months_all)
+            base_r = max(hist) if hist else None
+            recs = pl.recommend(unit_pivot_raw, base_r, _closed, man) if base_r else []
+
+            L, R = st.columns([4.6, 1.25])
+
+            # ── 월력 (칸에 직접 입력) ──
+            with L:
+                st.markdown(f"<div class='pc-title'>{Y}년 {M}월</div>", unsafe_allow_html=True)
+                for c_, w in zip(st.columns(7), pl.WEEKDAYS):
+                    c_.markdown(f"<div class='wd'>{w}</div>", unsafe_allow_html=True)
+                for wi, wk in enumerate(_cal.Calendar(firstweekday=6).monthdatescalendar(Y, M)):
+                    with st.container(key=f"wk_{wi}"):
+                        for col, d in zip(st.columns(7), wk):
+                            hol = pl.HOLIDAYS.get(d)
+                            cls = "dn" + (" sun" if d.weekday() == 6 or hol else "") + (" out" if d.month != M else "")
+                            num = f"<span class='tdy'>{d.day}</span>" if d == today_d else str(d.day)
+                            with col:
+                                st.markdown(f"<div class='{cls}'>{num}" + (f"<span class='hn'>{hol}</span>" if hol else "") + "</div>",
+                                            unsafe_allow_html=True)
+                                for cat, pre in (("본부장", "plb"), ("담당", "plt")):
+                                    k = f"{pre}_{d.isoformat()}"
+                                    if k not in st.session_state:
+                                        st.session_state[k] = CELLS.get(pl.ck(d, cat), "")
+                                    v = st.text_area(cat, key=k, height=68, placeholder=f"[{cat}]", label_visibility="collapsed")
+                                    if v.strip():
+                                        CELLS[pl.ck(d, cat)] = v
+                                    else:
+                                        CELLS.pop(pl.ck(d, cat), None)
+                st.caption("칸을 클릭해 입력 · 한 줄에 부대(지역)/품목 · 여러 부대는 줄바꿈 · 입력 후 칸 밖을 클릭하면 반영됩니다. "
+                           "보라 = 본부장, 청록 = 담당")
+
+                mk = f"pl_memo_{ym}"
+                if mk not in st.session_state:
+                    st.session_state[mk] = MEMO.get(ym, "")
+                sec("메모", f"{Y}년 {M}월")
+                MEMO[ym] = st.text_area("메모", key=mk, height=150, label_visibility='collapsed',
+                                        placeholder="방문 일정 조율, 제안 품목, 특이사항 등을 기록하세요.")
+
+                with st.expander("저장 / 불러오기 (JSON · 인쇄용 HTML)"):
+                    st.caption("웹 새로고침·재배포 시 입력 내용이 사라지므로, 작업 후 JSON으로 저장해 두고 다음에 불러오세요.")
+                    s1, s2, s3 = st.columns([1, 1, 1.4])
+                    s1.download_button("계획·메모 저장 (JSON)", pl.to_json(CELLS, MEMO).encode('utf-8'),
+                                       file_name="영업계획.json", mime="application/json", width='stretch')
+                    s2.download_button("인쇄용 HTML 저장", pl.render_print_html(Y, M, CELLS, MEMO.get(ym, "")).encode('utf-8'),
+                                       file_name=f"영업계획_{ym}.html", mime="text/html", width='stretch')
+                    s3.file_uploader("불러오기", type=['json'], label_visibility='collapsed', key='pl_up', on_change=_pl_import)
+                    if st.session_state.get('pl_up_err'):
+                        st.error(f"불러오기 실패: {st.session_state['pl_up_err']}")
+
+            # ── 추천 부대 · 근거 (5개씩 페이지) ──
+            with R:
+                planned = pl.planned_map(CELLS, Y, M)
+                sec("추천 부대 · 근거", (f"{base_r}월 기준 " + ("(미마감 예정 포함) " if base_r > _closed else "") + "영업 우선순위") if base_r else "")
+                if Y != DY:
+                    st.caption(f"{DY}년 최신 매출({base_r}월) 기준 추천입니다.")
+                PER = 5
+                npg = max(1, math.ceil(len(recs) / PER))
+                pg = 0
+                if npg > 1:
+                    opts = [chr(0x2460 + i) for i in range(min(npg, 20))]   # ① ② ③ ...
+                    sel = st.pills("페이지", opts, default=opts[0], key=f"pl_rp_{npg}", label_visibility="collapsed")
+                    pg = opts.index(sel) if sel in opts else 0
+                st.markdown(pl.render_reco(recs[pg * PER:(pg + 1) * PER], planned, start=pg * PER + 1), unsafe_allow_html=True)
+                st.caption(f"{pg + 1}/{npg} 페이지 · 추천 {len(recs)}곳")
+
+            # ── 상단 요약 · 인쇄 (입력 반영 후 채움) ──
+            cnt = pl.month_counts(CELLS, Y, M)
+            chip_ph.markdown(
+                f"<div class='pcs' style='padding-top:30px'><span>본부장 {cnt['본부장']}건</span><span>담당 {cnt['담당']}건</span>"
+                f"<span>계획 부대 {len(planned)}곳</span>"
+                f"<span>추천 상위 5곳 중 계획 반영 {sum(1 for r in recs[:5] if r['unit'] in planned)}/{min(5, len(recs))}</span></div>",
+                unsafe_allow_html=True)
+            with print_ph:
+                _btn = pl.print_button_html(pl.render_print_html(Y, M, CELLS, MEMO.get(ym, "")))
+                if hasattr(st, 'iframe'):
+                    st.iframe(_btn, height=52)
+                else:
+                    components.html(_btn, height=52)
 
     except Exception as e:
         import traceback
