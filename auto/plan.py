@@ -63,19 +63,6 @@ def planned_map(cells: dict, year: int, month: int) -> dict:
 
 # ── 월력 입력칸 CSS (스트림릿 위젯용) + 추천 카드 ──
 CSS = """
-.pc-title{font-size:26px;font-weight:700;margin:0 0 8px;padding:4px 10px;background:#1d2230;border-radius:8px}
-.wd{font-size:13px;font-weight:600;color:#aab1bf;padding:4px 2px;border-bottom:2px solid #3a4152;margin-bottom:4px}
-.pc .dn,.dn{font-size:14px;font-weight:700;color:#d6d9e0;margin:2px 0 2px}
-.dn.sun{color:#f06c6c}.dn.out{opacity:.45}.dn .hn{font-size:10.5px;font-weight:500;margin-left:4px}
-.dn.today span.tdy{background:#6c8ef5;color:#fff;border-radius:6px;padding:0 6px}
-[class*="st-key-wk_"]{padding:2px 4px 6px;border-bottom:1px dotted #3a4152;border-radius:6px}
-.st-key-wk_1,.st-key-wk_3,.st-key-wk_5{background:#1b2030}
-[class*="st-key-plb_"] textarea,[class*="st-key-plt_"] textarea{font-size:12px !important;line-height:1.35 !important;padding:5px 7px !important;min-height:56px !important}
-[class*="st-key-plb_"] textarea{color:#b99cf5 !important}
-[class*="st-key-plt_"] textarea{color:#4fc3d4 !important}
-[class*="st-key-plb_"] textarea::placeholder{color:#6b5a96 !important}
-[class*="st-key-plt_"] textarea::placeholder{color:#2f6f7a !important}
-[class*="st-key-plb_"],[class*="st-key-plt_"]{margin-bottom:-10px}
 [class*="st-key-pl_rp_"] button{padding:2px 7px !important;min-height:30px !important}
 [class*="st-key-pl_rp_"] [data-testid="stButtonGroup"]{flex-wrap:wrap;gap:4px}
 .pcs{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}

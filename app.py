@@ -526,6 +526,7 @@ if raw_df is not None:
             if 'plan_cells' not in st.session_state:
                 st.session_state.plan_cells = {}   # {'2026-12-01|본부장': '부대(지역)/품목\n...'}
                 st.session_state.plan_memo = {}    # {'2026-12': '메모'}
+                st.session_state.pl_rev = 0        # 불러오기 시 월력 컴포넌트를 새로 만들기 위한 번호
             CELLS, MEMO = st.session_state.plan_cells, st.session_state.plan_memo
             DY = datetime.now(KST).year
             today_d = datetime.now(KST).date()
@@ -541,17 +542,17 @@ if raw_df is not None:
                     return
                 st.session_state.pop('pl_up_err', None)
                 st.session_state.plan_cells, st.session_state.plan_memo = cells, memo
-                for k in list(st.session_state.keys()):       # 입력칸 값 초기화 → 새 데이터로 다시 채움
-                    if k.startswith(("plb_", "plt_", "pl_memo_")):
+                st.session_state.pl_rev += 1
+                for k in list(st.session_state.keys()):       # 메모 입력칸 초기화 → 새 데이터로 다시 채움
+                    if k.startswith("pl_memo_"):
                         del st.session_state[k]
 
             f1, f2, f3, f4 = st.columns([1, 1, 4, 1.3])
-            Y = f1.selectbox("연도", [DY, DY + 1], format_func=lambda x: f"{x}년", key='pl_year')
-            M = f2.selectbox("월", list(range(1, 13)), index=TARGET_M - 1, format_func=lambda x: f"{x}월", key='pl_month')
+            Y = f1.selectbox("연도", [DY, DY + 1], format_func=lambda x: f"{x}년", key='pl_year', label_visibility='collapsed')
+            M = f2.selectbox("월", list(range(1, 13)), index=TARGET_M - 1, format_func=lambda x: f"{x}월", key='pl_month', label_visibility='collapsed')
             ym = f"{Y}-{M:02d}"
             chip_ph = f3.empty()
             with f4:
-                st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
                 print_ph = st.empty()
 
             hist = [m for m in months_all if m <= M] if Y == DY else list(months_all)
@@ -560,37 +561,23 @@ if raw_df is not None:
 
             L, R = st.columns([4.6, 1.25])
 
-            # ── 월력 (칸에 직접 입력) ──
+            # ── 월력 (엑셀처럼 칸에 직접 입력: 방향키 이동 · Enter 완료 · Alt+Enter 줄바꿈) ──
             with L:
-                st.markdown(f"<div class='pc-title'>{Y}년 {M}월</div>", unsafe_allow_html=True)
-                for c_, w in zip(st.columns(7), pl.WEEKDAYS):
-                    c_.markdown(f"<div class='wd'>{w}</div>", unsafe_allow_html=True)
-                for wi, wk in enumerate(_cal.Calendar(firstweekday=6).monthdatescalendar(Y, M)):
-                    with st.container(key=f"wk_{wi}"):
-                        for col, d in zip(st.columns(7), wk):
-                            hol = pl.HOLIDAYS.get(d)
-                            cls = "dn" + (" sun" if d.weekday() == 6 or hol else "") + (" out" if d.month != M else "")
-                            num = f"<span class='tdy'>{d.day}</span>" if d == today_d else str(d.day)
-                            with col:
-                                st.markdown(f"<div class='{cls}'>{num}" + (f"<span class='hn'>{hol}</span>" if hol else "") + "</div>",
-                                            unsafe_allow_html=True)
-                                for cat, pre in (("본부장", "plb"), ("담당", "plt")):
-                                    k = f"{pre}_{d.isoformat()}"
-                                    if k not in st.session_state:
-                                        st.session_state[k] = CELLS.get(pl.ck(d, cat), "")
-                                    v = st.text_area(cat, key=k, height=68, placeholder=f"[{cat}]", label_visibility="collapsed")
-                                    if v.strip():
-                                        CELLS[pl.ck(d, cat)] = v
-                                    else:
-                                        CELLS.pop(pl.ck(d, cat), None)
-                st.caption("칸을 클릭해 입력 · 한 줄에 부대(지역)/품목 · 여러 부대는 줄바꿈 · 입력 후 칸 밖을 클릭하면 반영됩니다. "
-                           "보라 = 본부장, 청록 = 담당")
+                from auto.cal_component import calendar_input
+                _hol = {d.isoformat(): n for d, n in pl.HOLIDAYS.items()}
+                for k_, v_ in calendar_input(Y, M, CELLS, _hol, today_d.isoformat(), st.session_state.pl_rev).items():
+                    if v_.strip():
+                        CELLS[k_] = v_
+                    else:
+                        CELLS.pop(k_, None)
+                st.caption("칸 클릭 후 입력 · 방향키 이동 · Enter 입력 완료 · Alt+Enter 줄바꿈 · F2/더블클릭 수정 · Delete 삭제 · "
+                           "한 줄에 부대(지역)/품목")
 
                 mk = f"pl_memo_{ym}"
                 if mk not in st.session_state:
                     st.session_state[mk] = MEMO.get(ym, "")
                 sec("메모", f"{Y}년 {M}월")
-                MEMO[ym] = st.text_area("메모", key=mk, height=150, label_visibility='collapsed',
+                MEMO[ym] = st.text_area("메모", key=mk, height=100, label_visibility='collapsed',
                                         placeholder="방문 일정 조율, 제안 품목, 특이사항 등을 기록하세요.")
 
                 with st.expander("저장 / 불러오기 (JSON · 인쇄용 HTML)"):
@@ -623,16 +610,16 @@ if raw_df is not None:
             # ── 상단 요약 · 인쇄 (입력 반영 후 채움) ──
             cnt = pl.month_counts(CELLS, Y, M)
             chip_ph.markdown(
-                f"<div class='pcs' style='padding-top:30px'><span>본부장 {cnt['본부장']}건</span><span>담당 {cnt['담당']}건</span>"
+                f"<div class='pcs' style='padding-top:6px'><span>본부장 {cnt['본부장']}건</span><span>담당 {cnt['담당']}건</span>"
                 f"<span>계획 부대 {len(planned)}곳</span>"
                 f"<span>추천 상위 5곳 중 계획 반영 {sum(1 for r in recs[:5] if r['unit'] in planned)}/{min(5, len(recs))}</span></div>",
                 unsafe_allow_html=True)
             with print_ph:
                 _btn = pl.print_button_html(pl.render_print_html(Y, M, CELLS, MEMO.get(ym, "")))
                 if hasattr(st, 'iframe'):
-                    st.iframe(_btn, height=52)
+                    st.iframe(_btn, height=44)
                 else:
-                    components.html(_btn, height=52)
+                    components.html(_btn, height=44)
 
     except Exception as e:
         import traceback
