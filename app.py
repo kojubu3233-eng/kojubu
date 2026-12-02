@@ -522,11 +522,22 @@ if raw_df is not None:
             import math
             import streamlit.components.v1 as components
             from auto import plan as pl
+            from auto import plan_store
             st.markdown(f"<style>{pl.CSS}</style>", unsafe_allow_html=True)
             if 'plan_cells' not in st.session_state:
                 st.session_state.plan_cells = {}   # {'2026-12-01|본부장': '부대(지역)/품목\n...'}
                 st.session_state.plan_memo = {}    # {'2026-12': '메모'}
                 st.session_state.pl_rev = 0        # 불러오기 시 월력 컴포넌트를 새로 만들기 위한 번호
+                st.session_state.pl_saved = ({}, {})   # 시트에 저장된 마지막 상태 (변경분 계산용)
+                st.session_state.pl_sync = None        # None=미연결 / 'ok' / 'err:메시지'
+                if plan_store.enabled():
+                    try:
+                        _c0, _m0 = plan_store.load()
+                        st.session_state.plan_cells, st.session_state.plan_memo = dict(_c0), dict(_m0)
+                        st.session_state.pl_saved = (dict(_c0), dict(_m0))
+                        st.session_state.pl_sync = 'ok'
+                    except Exception as e:
+                        st.session_state.pl_sync = f'err:불러오기 실패 — {e}'
             CELLS, MEMO = st.session_state.plan_cells, st.session_state.plan_memo
             DY = datetime.now(KST).year
             today_d = datetime.now(KST).date()
@@ -580,8 +591,27 @@ if raw_df is not None:
                 MEMO[ym] = st.text_area("메모", key=mk, height=100, label_visibility='collapsed',
                                         placeholder="방문 일정 조율, 제안 품목, 특이사항 등을 기록하세요.")
 
+                # ── 시트 자동 저장 (변경분만) ──
+                if plan_store.enabled() and st.session_state.pl_sync is not None:
+                    _sc, _sm = st.session_state.pl_saved
+                    _dc, _dm = plan_store.diff(CELLS, _sc), plan_store.diff(MEMO, _sm)
+                    if _dc or _dm:
+                        try:
+                            plan_store.save(_dc, _dm)
+                            st.session_state.pl_saved = (dict(CELLS), dict(MEMO))
+                            st.session_state.pl_sync = 'ok'
+                        except Exception as e:
+                            st.session_state.pl_sync = f'err:저장 실패 — {e}'
+                _sy = st.session_state.pl_sync
+                if not plan_store.enabled():
+                    st.caption("⚠ 시트 연동 설정(Secrets)이 없어 이 창에서만 유지됩니다. JSON으로 저장해 두세요.")
+                elif _sy == 'ok':
+                    st.caption("✅ 입력 내용은 자동화시스템 시트(영업계획 탭)에 자동 저장됩니다.")
+                elif _sy and _sy.startswith('err:'):
+                    st.warning(f"시트 연동 오류: {_sy[4:]} — 이 창에서만 유지됩니다. (Apps Script 배포 확인 필요)")
+
                 with st.expander("저장 / 불러오기 (JSON · 인쇄용 HTML)"):
-                    st.caption("웹 새로고침·재배포 시 입력 내용이 사라지므로, 작업 후 JSON으로 저장해 두고 다음에 불러오세요.")
+                    st.caption("시트에 자동 저장되며, 백업이 필요할 때 JSON으로 내려받을 수 있습니다.")
                     s1, s2, s3 = st.columns([1, 1, 1.4])
                     s1.download_button("계획·메모 저장 (JSON)", pl.to_json(CELLS, MEMO).encode('utf-8'),
                                        file_name="영업계획.json", mime="application/json", width='stretch')
