@@ -522,7 +522,7 @@ if raw_df is not None:
             import math
             import streamlit.components.v1 as components
             from auto import plan as pl
-            from auto import plan_store
+            from auto import plan_store, unit_regions
             st.markdown(f"<style>{pl.CSS}</style>", unsafe_allow_html=True)
             if 'plan_cells' not in st.session_state:
                 st.session_state.plan_cells = {}   # {'2026-12-01|본부장': '부대(지역)/품목\n...'}
@@ -576,7 +576,7 @@ if raw_df is not None:
             with L:
                 from auto.cal_component import calendar_input
                 _hol = {d.isoformat(): n for d, n in pl.HOLIDAYS.items()}
-                for k_, v_ in calendar_input(Y, M, CELLS, _hol, today_d.isoformat(), st.session_state.pl_rev).items():
+                for k_, v_ in calendar_input(Y, M, CELLS, _hol, today_d.isoformat(), st.session_state.pl_rev, unit_regions.build(CELLS)).items():
                     if v_.strip():
                         CELLS[k_] = v_
                     else:

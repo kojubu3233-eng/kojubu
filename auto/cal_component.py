@@ -14,17 +14,26 @@ CSS = """
 :host{display:block}
 .cal{font-family:"Source Sans","Source Sans Pro","Noto Sans KR","Malgun Gothic",sans-serif;color:#d6d9e0;user-select:none;-webkit-user-select:none}
 .ttl{font-size:20px;font-weight:700;padding:3px 10px;background:#1d2230;border-radius:8px;margin-bottom:4px}
-.grid{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.wd{font-size:12.5px;font-weight:600;color:#aab1bf;padding:3px 6px;border-bottom:2px solid #3a4152}
-.num{font-size:12.5px;font-weight:700;padding:3px 6px 0}
-.num.sun{color:#f06c6c}.num.out{opacity:.45}.num .hn{font-size:10px;font-weight:500;margin-left:4px}
-.tdy{background:#6c8ef5;color:#fff;border-radius:5px;padding:0 5px}
-.cell{padding:1px 6px 3px;min-height:26px;border-right:1px dotted #232836;font-size:12px;line-height:1.35;cursor:cell;overflow-wrap:anywhere;box-sizing:border-box}
+.grid{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #3a4152;border-radius:6px;overflow:hidden;background:#0e1117}
+.wd{font-size:12.5px;font-weight:700;color:#c3c9d6;padding:5px 8px;background:#232a3b;border-bottom:2px solid #4a5268;border-left:1px solid #323a4d;text-align:center}
+.wd:first-child{color:#f08a8a;border-left:0}.wd:nth-child(7){color:#7fa2f5}
+.num{font-size:12.5px;font-weight:700;padding:3px 8px 2px;background:#1c2232;border-left:1px solid #323a4d;border-top:2px solid #4a5268;display:flex;align-items:center;gap:4px}
+.num.c0{border-left:0}
+.num.sun{color:#f06c6c}.num.sat{color:#7fa2f5}.num.out{opacity:.5}.num .hn{font-size:10px;font-weight:500}
+.tdy{background:#6c8ef5;color:#fff;border-radius:10px;padding:0 7px}
+.cell{padding:1px 7px 3px;min-height:27px;border-left:1px solid #323a4d;font-size:12px;line-height:1.35;cursor:cell;overflow-wrap:anywhere;box-sizing:border-box}
+.cell.c0{border-left:0}
+.cell.b{color:#c9b3f8;background:#151a28;border-top:1px solid #2a3144}
+.cell.t{color:#6fd3e0;background:#11202a;border-top:1px dashed #33607a}
+.cell.sun.b,.cell.sun.t{background-image:linear-gradient(rgba(240,108,108,.05),rgba(240,108,108,.05))}
+.cell.sat.b,.cell.sat.t{background-image:linear-gradient(rgba(108,142,245,.05),rgba(108,142,245,.05))}
+.cell.out{opacity:.55}
+.cell.tdyc{box-shadow:inset 0 0 0 1px rgba(108,142,245,.7)}
+.num.tdyn{background:#27324f}
+.cell .ln{white-space:pre-wrap;padding:1px 0;border-bottom:1px dotted rgba(255,255,255,.08)}
+.cell .ln:last-child{border-bottom:0}
+.cell.sel{outline:2px solid #6c8ef5;outline-offset:-2px;background:rgba(108,142,245,.2)}
 .cell .lab{display:block;font-size:10.5px;opacity:.7}
-.cell .ln{white-space:pre-wrap}
-.cell.b{color:#b99cf5}.cell.t{color:#4fc3d4;border-bottom:1px dotted #3a4152}
-.alt{background:#1b2030}
-.cell.sel{outline:2px solid #6c8ef5;outline-offset:-2px;background:rgba(108,142,245,.14)}
 .ed{position:absolute;opacity:0;pointer-events:none;z-index:5}
 .ed.on{opacity:1;pointer-events:auto}
 .ed textarea{display:block;width:100%;box-sizing:border-box;resize:none;border:2px solid #6c8ef5;border-radius:3px;background:#0e1117;color:#e6e8ee;font:inherit;font-size:12px;line-height:1.35;padding:14px 5px 3px;overflow:hidden;outline:none;min-height:26px}
@@ -36,8 +45,8 @@ JS = r"""
 export default function(component) {
   const { data, parentElement, setStateValue } = component;
   let S = parentElement.__calState;
-  if (S) { S.set = setStateValue; return; }          // 재실행(데이터 갱신)은 화면·선택 상태를 유지
-  S = parentElement.__calState = { set: setStateValue, edits: {}, n: 0 };
+  if (S) { S.set = setStateValue; S.regions = data.regions || {}; return; }          // 재실행(데이터 갱신)은 화면·선택 상태를 유지
+  S = parentElement.__calState = { set: setStateValue, edits: {}, n: 0, regions: data.regions || {} };
 
   const root = parentElement.querySelector('.cal');
   const WD = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
@@ -59,7 +68,7 @@ export default function(component) {
     for (let c = 0; c < 7; c++) days.push(new Date(Y, M-1, 1 - first.getDay() + w*7 + c));
     days.forEach((d, c) => {
       const k = iso(d), hol = (data.holidays || {})[k];
-      const cls = 'num' + alt + ((c === 0 || hol) ? ' sun' : '') + (d.getMonth() !== M-1 ? ' out' : '');
+      const cls = 'num c' + c + ((c === 0 || hol) ? ' sun' : '') + (c === 6 ? ' sat' : '') + (d.getMonth() !== M-1 ? ' out' : '') + (k === data.today ? ' tdyn' : '');
       const dn = (k === data.today) ? `<span class="tdy">${d.getDate()}</span>` : d.getDate();
       html += `<div class="${cls}">${dn}${hol ? `<span class="hn">${hol}</span>` : ''}</div>`;
     });
@@ -68,7 +77,7 @@ export default function(component) {
       days.forEach((d, c) => {
         const k = iso(d);
         row.push({ key: k + '|' + cat, cat });
-        html += `<div class="cell ${ci ? 't' : 'b'}${alt}" data-r="${2*w+ci}" data-c="${c}"></div>`;
+        html += `<div class="cell ${ci ? 't' : 'b'} c${c}${c === 0 ? ' sun' : ''}${c === 6 ? ' sat' : ''}${d.getMonth() !== M-1 ? ' out' : ''}${k === data.today ? ' tdyc' : ''}" data-r="${2*w+ci}" data-c="${c}"></div>`;
       });
       cellKeys.push(row);
     });
@@ -118,9 +127,24 @@ export default function(component) {
     ta.focus({ preventScroll: true });
     if (withText) ta.setSelectionRange(ta.value.length, ta.value.length);
   }
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function autoRegion(text) {                          // 부대만 적으면 (지역) 자동 추가: 51군지단 → 51군지단(장성)
+    const R = S.regions || {};
+    text.split('\n').forEach(l => {                    // 이번에 직접 적은 '부대(지역)'은 즉시 학습
+      for (const m of l.matchAll(/(?<![0-9A-Za-z가-힣])((?:\d+[가-힣]*?|[가-힣]+?)(?:급양대|급양|사단|군지단|해병대|기사|방사|여단|지원단|함대|군수단|훈련소))\(([^()\/0-9\s][^()\/0-9\s]{0,5})\)/g)) {
+        if (!['영업','입회','미팅','방문','자료','수집','품평회'].includes(m[2])) R[m[1]] = m[2];
+      }
+    });
+    Object.keys(R).sort((a, b) => b.length - a.length).forEach(name => {
+      const base = name.endsWith('급양대') ? name.slice(0, -1) : name;
+      const pat = reEsc(base) + (/급양$/.test(base) ? '(?:대)?' : '');
+      text = text.replace(new RegExp('(?<![0-9A-Za-z가-힣])(' + pat + ')(?![0-9A-Za-z가-힣(])', 'g'), '$1(' + R[name] + ')');
+    });
+    return text;
+  }
   function setValue(r, c, text) {
     const { key } = cellKeys[r][c];
-    const v = norm(text);
+    const v = norm(autoRegion(norm(text)));
     if ((vals[key] || '') === v) return;
     if (v) vals[key] = v; else delete vals[key];
     S.edits[key] = v;
@@ -217,11 +241,11 @@ export default function(component) {
 _cal = st.components.v2.component("sales_plan_calendar", html=HTML, css=CSS, js=JS)
 
 
-def calendar_input(year: int, month: int, cells: dict, holidays: dict, today: str, rev: int):
+def calendar_input(year: int, month: int, cells: dict, holidays: dict, today: str, rev: int, regions: dict = None):
     """월력 입력 컴포넌트를 그리고, 사용자가 수정한 셀 {키: 값}을 돌려준다 (없으면 {})."""
     res = _cal(
         key=f"plcal_{year}-{month:02d}_{rev}",
-        data={"year": year, "month": month, "cells": cells, "holidays": holidays, "today": today},
+        data={"year": year, "month": month, "cells": cells, "holidays": holidays, "today": today, "regions": regions or {}},
         on_edits_change=lambda: None,
     )
     e = getattr(res, "edits", None)
