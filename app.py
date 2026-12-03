@@ -14,12 +14,12 @@ def safe_sorted(iterable):
 st.set_page_config(page_title="연간 매출 분석 대시보드", layout="wide", initial_sidebar_state="expanded")
 
 # ── 디자인 (Apps Script 영업계획 대시보드 스타일) ──
-ACCENT, ACCENT_DIM, RED, BLUE = "#6c8ef5", "#3d4a72", "#f06c6c", "#5b9cf5"
+ACCENT, ACCENT_DIM, RED, BLUE = "#2f63e8", "#b9c8f5", "#d23a3a", "#2c5bd1"
 pio.templates["kojubu"] = go.layout.Template(layout=dict(
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(color="#c9cdd6", size=12), colorway=[ACCENT, "#f0a35c", "#4cc38a", "#e05fa0", "#9b7cf0", "#3cc0d0", "#c9a13c"],
-    xaxis=dict(gridcolor="#232836", zerolinecolor="#232836"), yaxis=dict(gridcolor="#232836", zerolinecolor="#232836"),
-    hoverlabel=dict(bgcolor="#1b2030")))
+    font=dict(color="#2a3144", size=12), colorway=[ACCENT, "#e0832f", "#1f9e68", "#d03d8a", "#7a56e0", "#1a9fb3", "#b58a14"],
+    xaxis=dict(gridcolor="#e3e7f0", zerolinecolor="#e3e7f0"), yaxis=dict(gridcolor="#e3e7f0", zerolinecolor="#e3e7f0"),
+    hoverlabel=dict(bgcolor="#ffffff", font=dict(color="#1b2130"), bordercolor="#c5ccdc")))
 pio.templates.default = "kojubu"
 px.defaults.template = "kojubu"
 
@@ -28,31 +28,31 @@ st.markdown("""
 .block-container {padding-top: 2.2rem; max-width: 1800px;}
 h1 {font-size: 1.55rem !important; font-weight: 700 !important;}
 [data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"][data-border="true"]
-    {background:#161a23; border:1px solid #2a2f3a !important; border-radius:12px;}
-.stTabs [data-baseweb="tab-list"] {gap:4px; background:#161a23; padding:4px; border-radius:10px; width:fit-content;}
+    {background:#f3f5fa; border:1px solid #c5ccdc !important; border-radius:12px;}
+.stTabs [data-baseweb="tab-list"] {gap:4px; background:#f3f5fa; padding:4px; border-radius:10px; width:fit-content;}
 .stTabs [data-baseweb="tab"] {padding:6px 18px; border-radius:8px; height:auto;}
-.stTabs [aria-selected="true"] {background:#262c3a;}
+.stTabs [aria-selected="true"] {background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,.12);}
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display:none;}
-.kp {background:#161a23;border:1px solid #2a2f3a;border-radius:12px;padding:14px 16px;height:100%;}
-.kp .l {font-size:12.5px;color:#9aa1ae} .kp .v {font-size:26px;font-weight:700;margin:4px 0 2px}
-.kp .s {font-size:12px;color:#7d8594}
-.sec {font-size:16px;font-weight:700;margin:2px 0 2px} .sec-sub {font-size:12.5px;color:#8b93a1;margin-bottom:6px}
+.kp {background:#f3f5fa;border:1px solid #c5ccdc;border-radius:12px;padding:14px 16px;height:100%;}
+.kp .l {font-size:12.5px;color:#5a6479} .kp .v {font-size:26px;font-weight:700;margin:4px 0 2px}
+.kp .s {font-size:12px;color:#667088}
+.sec {font-size:16px;font-weight:700;margin:2px 0 2px} .sec-sub {font-size:12.5px;color:#5a6479;margin-bottom:6px}
 .sumgrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px;}
-.sc {background:#161a23;border:1px solid #2a2f3a;border-radius:12px;padding:14px 16px;}
-.sc h4 {font-size:14.5px;margin:0 0 2px;font-weight:700;} .sc .d {font-size:12px;color:#8b93a1;margin-bottom:8px}
+.sc {background:#f3f5fa;border:1px solid #c5ccdc;border-radius:12px;padding:14px 16px;}
+.sc h4 {font-size:14.5px;margin:0 0 2px;font-weight:700;} .sc .d {font-size:12px;color:#5a6479;margin-bottom:8px}
 .sc.nb {border:none;padding:2px 0 0}
 .sc table {width:100%;border-collapse:collapse;font-size:12.5px}
-.sc th {color:#8b93a1;font-weight:500;text-align:right;padding:5px 4px;border-bottom:1px solid #2a2f3a}
+.sc th {color:#5a6479;font-weight:500;text-align:right;padding:5px 4px;border-bottom:1px solid #c5ccdc}
 .sc th:first-child, .sc td:first-child {text-align:left}
-.sc td {padding:6px 4px;border-bottom:1px solid #20242f;text-align:right;white-space:nowrap}
-.sc .neg {color:#f06c6c} .sc .pos {color:#4cc38a} .sc .none {color:#8b93a1;text-align:center;padding:14px}
-.tag {display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:6px;background:#26314f;color:#8fb0ff;margin-left:4px}
+.sc td {padding:6px 4px;border-bottom:1px solid #e3e7f0;text-align:right;white-space:nowrap}
+.sc .neg {color:#d23a3a} .sc .pos {color:#1f8f5c} .sc .none {color:#5a6479;text-align:center;padding:14px}
+.tag {display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:6px;background:#dbe5ff;color:#2a4fc0;margin-left:4px}
 .dot {display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
-.foot {font-size:12px;color:#7d8594;margin-top:8px}
+.foot {font-size:12px;color:#667088;margin-top:8px}
 </style>""", unsafe_allow_html=True)
 
 
-def kpi(label, value, sub="", color="#e6e8ee"):
+def kpi(label, value, sub="", color="#1b2130"):
     return f"<div class='kp'><div class='l'>{label}</div><div class='v' style='color:{color}'>{value}</div><div class='s'>{sub}</div></div>"
 
 
@@ -162,7 +162,7 @@ if raw_df is not None:
         TARGET_M = min(NOW_M + 1, 12)   # 기준(당월) = 다음 달 예정월 (예: 11월 현재 → 12월)
         months_all = sorted(int(m) for m in df['월'].unique())
         HI, MID, LO = '상위', '중위', '하위'
-        GRADE_BG = {HI: 'background-color: rgba(229,83,75,0.22)', LO: 'background-color: rgba(59,142,234,0.22)'}
+        GRADE_BG = {HI: 'background-color: rgba(229,83,75,0.14)', LO: 'background-color: rgba(59,142,234,0.14)'}
 
 
         def man(x):
@@ -324,9 +324,9 @@ if raw_df is not None:
             topn = t1b.number_input("중점 부대 수", min_value=1, max_value=15, value=5, step=1,
                                     help="기준 월까지의 누적 매출로 매월 자동 선정 (하위 N개 + 꾸준히 높은 상위 N개)")
             prev = base - 1
-            t2.markdown(f"<div style='padding-top:34px;font-size:12.5px;color:#8b93a1'>"
-                        f"표 행 색상: <span style='background:rgba(229,83,75,.3);padding:1px 6px;border-radius:4px'>상위</span> "
-                        f"누적 매출 상위 1/3 · <span style='background:rgba(59,142,234,.3);padding:1px 6px;border-radius:4px'>하위</span> "
+            t2.markdown(f"<div style='padding-top:34px;font-size:12.5px;color:#5a6479'>"
+                        f"표 행 색상: <span style='background:rgba(229,83,75,.2);padding:1px 6px;border-radius:4px'>상위</span> "
+                        f"누적 매출 상위 1/3 · <span style='background:rgba(59,142,234,.2);padding:1px 6px;border-radius:4px'>하위</span> "
                         f"하위 1/3 (1–{base}월 누적)</div>", unsafe_allow_html=True)
 
             upto = [m for m in months_all if m <= base]
@@ -355,7 +355,7 @@ if raw_df is not None:
 
             def _name(u):
                 g = grade.get(u, MID)
-                c = '#f06c6c' if g == HI else '#5b9cf5' if g == LO else '#9aa1ae'
+                c = '#d23a3a' if g == HI else '#2c5bd1' if g == LO else '#5a6479'
                 return f"<span class='dot' style='background:{c}'></span>{u}" + ("<span class='tag'>중점</span>" if u in FOCUS_UNITS else "")
 
 
@@ -496,8 +496,8 @@ if raw_df is not None:
                             if st.button(f"상세보기 ({len(sp['full'])})", key=f"detail_{i}", width='stretch'):
                                 _detail(i)
             st.markdown(f"<div class='foot'>금액은 마감 월(~{_closed}월)은 확정, 이후 월은 확정+예정 기준 · "
-                        "<span class='dot' style='background:#f06c6c'></span>상위 1/3 "
-                        "<span class='dot' style='background:#5b9cf5'></span>하위 1/3 · <span class='tag'>중점</span> 기준 월 누적으로 매월 자동 선정(하위 N·꾸준히 높은 N)</div>",
+                        "<span class='dot' style='background:#d23a3a'></span>상위 1/3 "
+                        "<span class='dot' style='background:#2c5bd1'></span>하위 1/3 · <span class='tag'>중점</span> 기준 월 누적으로 매월 자동 선정(하위 N·꾸준히 높은 N)</div>",
                         unsafe_allow_html=True)
 
             with st.expander("전체 부대 매출표 (누적·월평균·전월·당월)"):

@@ -13,7 +13,7 @@ import pandas as pd
 from auto.units import normalize_unit
 
 CATS = ["본부장", "담당"]
-CAT_COLOR = {"본부장": "#b99cf5", "담당": "#4fc3d4"}
+CAT_COLOR = {"본부장": "#6a49c8", "담당": "#0f7f94"}
 COLS = ["날짜", "구분", "부대", "내용"]
 WEEKDAYS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"]
 
@@ -66,19 +66,19 @@ CSS = """
 [class*="st-key-pl_rp_"] button{padding:2px 7px !important;min-height:30px !important}
 [class*="st-key-pl_rp_"] [data-testid="stButtonGroup"]{flex-wrap:wrap;gap:4px}
 .pcs{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
-.pcs span{font-size:12px;padding:2px 9px;border-radius:999px;background:#1d2230;border:1px solid #2a2f3a;color:#aab1bf}
-.rc{border:1px solid #2a2f3a;border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#161a23}
+.pcs span{font-size:12px;padding:2px 9px;border-radius:999px;background:#eef1f8;border:1px solid #c5ccdc;color:#4a5469}
+.rc{border:1px solid #c5ccdc;border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#f8f9fc}
 .rc .rh{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
-.rc .rk{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#26314f;color:#8fb0ff;font-size:11.5px;font-weight:700;align-items:center;justify-content:center}
+.rc .rk{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#dbe5ff;color:#2a4fc0;font-size:11.5px;font-weight:700;align-items:center;justify-content:center}
 .rc .rn{font-size:14px;font-weight:700}
-.rc .pr{margin-left:auto;font-size:10.5px;padding:1px 7px;border-radius:6px;background:#3a2530;color:#f09aa0}
-.rc .pr.m{background:#3a3325;color:#f0c27c}.rc .pr.l{background:#25303a;color:#8fb0ff}
-.rc .pl{font-size:10.5px;padding:1px 7px;border-radius:6px;background:#1f3a2e;color:#6fd8a0}
+.rc .pr{margin-left:auto;font-size:10.5px;padding:1px 7px;border-radius:6px;background:#fde3e3;color:#b42b2b}
+.rc .pr.m{background:#fdf0d5;color:#8a5a00}.rc .pr.l{background:#dbe5ff;color:#2a4fc0}
+.rc .pl{font-size:10.5px;padding:1px 7px;border-radius:6px;background:#d9f3e5;color:#16774a}
 .rc ul{margin:0;padding:0;list-style:none}
-.rc li{font-size:12px;color:#b4bac6;padding:2px 0;line-height:1.4}
+.rc li{font-size:12px;color:#3a4357;padding:2px 0;line-height:1.4}
 .tg{display:inline-block;font-size:10px;font-weight:600;padding:0 5px;border-radius:4px;margin-right:5px}
-.tg.down{background:#3a2530;color:#f09aa0}.tg.low{background:#3a3325;color:#f0c27c}
-.tg.keep{background:#25303a;color:#8fb0ff}.tg.up{background:#1f3a2e;color:#6fd8a0}
+.tg.down{background:#fde3e3;color:#b42b2b}.tg.low{background:#fdf0d5;color:#8a5a00}
+.tg.keep{background:#dbe5ff;color:#2a4fc0}.tg.up{background:#d9f3e5;color:#16774a}
 """
 
 
@@ -128,7 +128,7 @@ def render_print_html(year: int, month: int, cells: dict, memo: str = "") -> str
 def print_button_html(doc: str, label: str = "🖨 인쇄") -> str:
     """새 창에 인쇄용 문서를 열고 인쇄 대화상자를 띄우는 버튼 (스트림릿 components.html용)."""
     payload = json.dumps(doc, ensure_ascii=False).replace("</", "<\\/")
-    return f"""<button id="b" style="width:100%;height:36px;border-radius:8px;border:1px solid #6c8ef5;background:#6c8ef5;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:sans-serif">{label}</button>
+    return f"""<button id="b" style="width:100%;height:36px;border-radius:8px;border:1px solid #2f63e8;background:#2f63e8;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:sans-serif">{label}</button>
 <script>const H={payload};
 document.getElementById('b').onclick=function(){{const w=window.open('','_blank');
 if(!w){{alert('팝업이 차단되었습니다. 팝업 허용 후 다시 눌러주세요.');return;}}
