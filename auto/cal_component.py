@@ -33,6 +33,52 @@ CSS = """
 .cell .ln{white-space:pre-wrap;padding:1px 0;border-bottom:1px dotted rgba(255,255,255,.08)}
 .cell .ln:last-child{border-bottom:0}
 .cell.sel{outline:2px solid #6c8ef5;outline-offset:-2px;background:rgba(108,142,245,.2)}
+.mob{display:none}
+@media (max-width:700px){
+  .ttl,.grid{display:none}
+  .mob{display:block;color:#d6d9e0}
+  .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .mt{font-size:19px;font-weight:700}
+  .mb{height:32px;min-width:34px;padding:0 9px;border-radius:9px;border:1px solid #3a4152;background:#1d2230;color:#d6d9e0;font-size:13px;margin-left:4px;font-family:inherit}
+  .mb.mtoday{background:#27324f;color:#9db4ff;border-color:#27324f;font-weight:700}
+  .mstrip{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+  .mstrip::-webkit-scrollbar{display:none}
+  .md{flex:none;width:46px;text-align:center;border-radius:12px;padding:6px 0 3px;background:#1a1f2d;scroll-snap-align:start;cursor:pointer}
+  .md i{display:block;font-style:normal;font-size:10px}
+  .md b{display:block;font-size:17px;line-height:1.25}
+  .md u{display:block;height:10px;font-size:7px;line-height:10px;text-decoration:none}
+  .md .pb{color:#b99cf5;text-decoration:none}.md .pt{color:#4fc3d4;text-decoration:none}
+  .md.su i,.md.su b{color:#f06c6c}.md.sa i,.md.sa b{color:#7fa2f5}
+  .md.tdy{box-shadow:inset 0 0 0 1.5px #9db4ff}
+  .md.on{background:#6c8ef5}.md.on i,.md.on b{color:#fff}.md.on .pb,.md.on .pt{color:#fff}
+  .mmap{display:flex;gap:1.5px;align-items:flex-end;height:22px;margin:6px 0 10px}
+  .mmap div{flex:1;border-radius:2px;background:#2a3144;cursor:pointer}
+  .mmap div.n1{background:#4a5fb0}.mmap div.n2{background:#7f9cf5}.mmap div.on{outline:1.5px solid #fff}
+  .mdt{font-size:15px;font-weight:700;margin:2px 0 6px}
+  .mbadge{font-size:11px;padding:1px 8px;border-radius:10px;background:#27324f;color:#9db4ff;margin-left:4px;font-weight:600}
+  .mc{border-radius:14px;padding:9px 12px;margin-bottom:8px;min-height:84px}
+  .mc.b{background:#171b2b;border:1px solid #2c3350;color:#c9b3f8}.mc.t{background:#10202a;border:1px solid #1f4558;color:#6fd3e0}
+  .mch{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+  .mtag{font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px}
+  .mc.b .mtag{background:#2a2250}.mc.t .mtag{background:#0f3441}
+  .madd,.mdone{border:0;background:none;color:#9db4ff;font-size:13px;font-family:inherit;padding:4px 2px}
+  .mln{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dotted #2a3144;font-size:16.5px;line-height:1.35;overflow-wrap:anywhere}
+  .mln:last-of-type{border-bottom:0}
+  .mdel{border:0;background:none;color:#6a7286;font-size:15px;padding:4px 6px;font-family:inherit}
+  .mph{font-size:13px;color:#6a7286;padding:12px 0}
+  .mc textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:92px;resize:vertical;border:1.5px solid #6c8ef5;border-radius:9px;background:#0b0e15;color:#e6e8ee;font:inherit;font-size:16px;line-height:1.4;padding:8px 10px;outline:none}
+  .mnote{font-size:11px;color:#8e96a8;margin:0 0 4px}
+  .mup{font-size:12px;font-weight:700;margin:12px 0 4px;color:#9db4ff}
+  .mu{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #232a3b;cursor:pointer}
+  .mu .d{width:38px;text-align:center;font-size:10px}.mu .d b{display:block;font-size:15px}
+  .mu .d.su,.mu .d.su b{color:#f06c6c}.mu .d.sa,.mu .d.sa b{color:#7fa2f5}
+  .mu .c{flex:1;font-size:12.5px;line-height:1.45}.mu .c .e{font-size:12px;color:#6a7286}
+  .mu .tg{font-size:9px;font-weight:700;padding:0 5px;border-radius:8px;margin-right:4px}
+  .mu .tg.b{background:#2a2250;color:#c9b3f8}.mu .tg.t{background:#0f3441;color:#6fd3e0}
+  .mu .lb{color:#c9b3f8}.mu .lt{color:#6fd3e0}
+  .msum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .msum span{font-size:11px;padding:3px 9px;border-radius:12px;background:#1d2230;border:1px solid #3a4152}
+}
 .cell .lab{display:block;font-size:10.5px;opacity:.7}
 .ed{position:absolute;opacity:0;pointer-events:none;z-index:5}
 .ed.on{opacity:1;pointer-events:auto}
@@ -83,7 +129,7 @@ export default function(component) {
     });
   }
   html += `<div class="ed"><span class="elab"></span><textarea rows="1" spellcheck="false" autocomplete="off"></textarea></div></div>`;
-  root.innerHTML = html;
+  root.innerHTML = html + '<div class="mob"></div>';
 
   const grid = root.querySelector('.grid');
   const ed = root.querySelector('.ed'), ta = ed.querySelector('textarea'), elab = ed.querySelector('.elab');
@@ -235,6 +281,107 @@ export default function(component) {
     const el = e.target.closest('.cell');
     if (el) { select(+el.dataset.r, +el.dataset.c); startEdit(true, false); }
   });
+
+  // ───────── 모바일: 오늘부터 보이는 월 스트립 + 큰 카드 + 다음 일정 ─────────
+  const mob = root.querySelector('.mob');
+  const WDK = '일월화수목금토';
+  const monthDays = Array.from({ length: nDays }, (_, i) => new Date(Y, M-1, i+1));
+  const monthIso = monthDays.map(iso);
+  if (!S.sel) S.sel = monthIso.includes(data.today) ? data.today : monthIso[0];
+  const parseIso = k => new Date(+k.slice(0,4), +k.slice(5,7)-1, +k.slice(8,10));
+  const lnOf = key => (vals[key] || '').split('\n').filter(Boolean);
+  let mEditKey = null;
+
+  function setByKey(key, text) {
+    const v = norm(autoRegion(norm(text)));
+    if ((vals[key] || '') === v) return;
+    if (v) vals[key] = v; else delete vals[key];
+    S.edits[key] = v;
+    for (let r = 0; r < R; r++) for (let c = 0; c < 7; c++) if (cellKeys[r][c].key === key) paint(r, c);
+    S.set('edits', { cells: Object.assign({}, S.edits), n: ++S.n });
+  }
+  function ensureVisible(strip, center) {
+    const el = strip.querySelector('.md.on'); if (!el) return;
+    if (center) { strip.scrollLeft = el.offsetLeft - 8; return; }
+    const l = el.offsetLeft, r = l + el.offsetWidth;
+    if (l < strip.scrollLeft + 4) strip.scrollLeft = l - 8;
+    else if (r > strip.scrollLeft + strip.clientWidth - 4) strip.scrollLeft = r - strip.clientWidth + 8;
+  }
+  function moveDay(n) {
+    const i = Math.max(0, Math.min(nDays - 1, monthIso.indexOf(S.sel) + n));
+    S.sel = monthIso[i]; mEditKey = null; renderMob(false);
+  }
+  function renderMob(center) {
+    const prev = mob.querySelector('.mstrip'); const keep = prev ? prev.scrollLeft : 0;
+    const sel = S.sel, selD = parseIso(sel), todayD = parseIso(data.today);
+    const diff = Math.round((selD - todayD) / 86400000);
+    const badge = diff === 0 ? '오늘' : diff > 0 ? `${diff}일 뒤` : `${-diff}일 전`;
+    let h = `<div class="mh"><span class="mt">${Y}년 ${M}월</span><span><button type="button" class="mb mtoday">오늘</button><button type="button" class="mb mprev">◀</button><button type="button" class="mb mnext">▶</button></span></div>`;
+    h += '<div class="mstrip">' + monthDays.map(d => {
+      const k = iso(d), c = d.getDay();
+      return `<div class="md${k === sel ? ' on' : ''}${k === data.today ? ' tdy' : ''}${c === 0 ? ' su' : ''}${c === 6 ? ' sa' : ''}" data-k="${k}"><i>${WDK[c]}</i><b>${d.getDate()}</b><u>${vals[k+'|본부장'] ? '<s class="pb">●</s>' : ''}${vals[k+'|담당'] ? '<s class="pt">●</s>' : ''}</u></div>`;
+    }).join('') + '</div>';
+    h += '<div class="mmap">' + monthDays.map(d => {
+      const k = iso(d), n = lnOf(k+'|본부장').length + lnOf(k+'|담당').length;
+      return `<div class="${n >= 2 ? 'n2' : n === 1 ? 'n1' : ''}${k === sel ? ' on' : ''}" data-k="${k}" style="height:${6 + Math.min(n, 3) * 5}px"></div>`;
+    }).join('') + '</div>';
+    h += `<div class="mdt">${selD.getMonth()+1}월 ${selD.getDate()}일 ${WDK[selD.getDay()]}요일<span class="mbadge">${badge}</span></div>`;
+    h += '<div class="mnote">카드를 탭해 입력 · 좌우로 스와이프하면 전날·다음날 · 한 줄에 부대(지역)/품목</div><div class="mcards">';
+    CATS.forEach(cat => {
+      const key = sel + '|' + cat, ls = lnOf(key), cl = cat === '본부장' ? 'b' : 't';
+      if (mEditKey === key) {
+        h += `<div class="mc ${cl}" data-key="${key}"><div class="mch"><span class="mtag">${cat}</span><button type="button" class="mdone">완료</button></div><textarea spellcheck="false" autocomplete="off">${esc(vals[key] || '')}</textarea></div>`;
+      } else {
+        h += `<div class="mc ${cl}" data-key="${key}"><div class="mch"><span class="mtag">${cat}</span><button type="button" class="madd">+ 추가</button></div>` +
+          ls.map((l, i) => `<div class="mln"><span>${esc(l)}</span><button type="button" class="mdel" data-i="${i}">✕</button></div>`).join('') +
+          (ls.length ? '' : '<div class="mph">탭하여 부대/품목 입력</div>') + '</div>';
+      }
+    });
+    h += '</div><div class="mup">다음 일정 (7일)</div>';
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(selD.getFullYear(), selD.getMonth(), selD.getDate() + i), k = iso(d), c = d.getDay();
+      const b = lnOf(k+'|본부장'), t = lnOf(k+'|담당');
+      const body = b.map(x => `<div><span class="tg b">본</span><span class="lb">${esc(x)}</span></div>`).join('') + t.map(x => `<div><span class="tg t">담</span><span class="lt">${esc(x)}</span></div>`).join('') || '<div class="e">계획 없음</div>';
+      h += `<div class="mu" data-k="${k}"><div class="d${c === 0 ? ' su' : c === 6 ? ' sa' : ''}">${WDK[c]}<b>${d.getDate()}</b></div><div class="c">${body}</div></div>`;
+    }
+    const nb = monthIso.reduce((a, k) => a + lnOf(k+'|본부장').length, 0), nt = monthIso.reduce((a, k) => a + lnOf(k+'|담당').length, 0);
+    h += `<div class="msum"><span>${M}월 본부장 ${nb}건</span><span>담당 ${nt}건</span><span>계획 있는 날 ${monthIso.filter(k => lnOf(k+'|본부장').length + lnOf(k+'|담당').length).length}일</span></div>`;
+    mob.innerHTML = h;
+
+    const strip = mob.querySelector('.mstrip');
+    strip.scrollLeft = keep; ensureVisible(strip, center);
+    const pick = k => { if (monthIso.includes(k)) { S.sel = k; mEditKey = null; renderMob(false); } };
+    mob.querySelectorAll('.md,.mmap div,.mu').forEach(el => el.addEventListener('click', () => pick(el.dataset.k)));
+    mob.querySelector('.mtoday').onclick = () => { if (monthIso.includes(data.today)) { S.sel = data.today; mEditKey = null; renderMob(true); } };
+    mob.querySelector('.mprev').onclick = () => moveDay(-1);
+    mob.querySelector('.mnext').onclick = () => moveDay(1);
+    mob.querySelectorAll('.mdel').forEach(b => b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const key = b.closest('.mc').dataset.key, ls = lnOf(key); ls.splice(+b.dataset.i, 1);
+      setByKey(key, ls.join('\n')); renderMob(false);
+    }));
+    mob.querySelectorAll('.mc').forEach(card => card.addEventListener('click', ev => {
+      if (mEditKey === card.dataset.key || ev.target.closest('.mdel')) return;
+      mEditKey = card.dataset.key; renderMob(false);
+      const ta = mob.querySelector('.mc textarea'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }));
+    const ta = mob.querySelector('.mc textarea');
+    if (ta) {
+      const finish = () => { const key = mEditKey; mEditKey = null; setByKey(key, ta.value); renderMob(false); };
+      mob.querySelector('.mdone').addEventListener('mousedown', ev => ev.preventDefault());
+      mob.querySelector('.mdone').addEventListener('click', ev => { ev.stopPropagation(); finish(); });
+      ta.addEventListener('blur', () => { if (mEditKey) setByKey(mEditKey, ta.value); });   // 포커스를 잃으면 저장만 (화면 갱신은 다음 동작에서)
+    }
+    let x0 = null, y0 = null;                              // 좌우 스와이프: 전날·다음날
+    const cards = mob.querySelector('.mcards');
+    cards.addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; }, { passive: true });
+    cards.addEventListener('touchend', ev => {
+      if (x0 === null || mEditKey) return;
+      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) moveDay(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  renderMob(true);
 }
 """
 
