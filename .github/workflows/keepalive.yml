@@ -16,3 +16,9 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright && playwright install --with-deps chromium
       - run: python .github/scripts/keepalive.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: keepalive-fail
+          path: keepalive_fail.png
+          if-no-files-found: ignore
