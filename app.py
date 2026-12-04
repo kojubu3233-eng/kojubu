@@ -15,6 +15,16 @@ st.set_page_config(page_title="연간 매출 분석 대시보드", layout="wide"
 
 # ── 디자인 (Apps Script 영업계획 대시보드 스타일) ──
 ACCENT, ACCENT_DIM, RED, BLUE = "#2f63e8", "#b9c8f5", "#d23a3a", "#2c5bd1"
+
+# 차트 확대·이동 비활성화 (모바일 터치 시 의도치 않은 확대 방지)
+PLOT_CFG = {"displayModeBar": False, "scrollZoom": False, "doubleClick": False}
+
+
+def lock(fig):
+    fig.update_layout(dragmode=False)
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    return fig
 pio.templates["kojubu"] = go.layout.Template(layout=dict(
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     font=dict(color="#2a3144", size=12), colorway=[ACCENT, "#e0832f", "#1f9e68", "#d03d8a", "#7a56e0", "#1a9fb3", "#b58a14"],
@@ -228,7 +238,7 @@ if raw_df is not None:
             fig_m.update_yaxes(showticklabels=False)
             with st.container(border=True):
                 sec("월별 매출", "연한 막대 = 미마감 월(확정+예정)")
-                st.plotly_chart(fig_m, width='stretch')
+                st.plotly_chart(lock(fig_m), width='stretch', config=PLOT_CFG)
 
             # ── 품목 순위 (상위 10 / 하위 10 한 줄) ──
             with st.container(border=True):
@@ -246,7 +256,7 @@ if raw_df is not None:
                     fig.update_traces(textposition='outside', cliponaxis=False)
                     fig.update_layout(height=360, margin=dict(l=5, r=50, t=5, b=5), xaxis_title=None, yaxis_title=None,
                                       xaxis=dict(showticklabels=False, range=[0, data['매출'].max() * 1.25]))
-                    ev = st.plotly_chart(fig, width='stretch', on_select='rerun', selection_mode='points', key=key)
+                    ev = st.plotly_chart(lock(fig), width='stretch', on_select='rerun', selection_mode='points', key=key, config=PLOT_CFG)
                     pts = (ev or {}).get('selection', {}).get('points', [])
                     if pts and pts[0].get('customdata'):
                         cat, name = pts[0]['customdata'][:2]
@@ -257,7 +267,7 @@ if raw_df is not None:
                         f2.update_traces(textposition='outside', cliponaxis=False)
                         f2.update_layout(height=230, margin=dict(l=5, r=5, t=35, b=5), yaxis=dict(showticklabels=False, title=None))
                         f2.update_xaxes(dtick=1, ticksuffix='월', title=None)
-                        st.plotly_chart(f2, width='stretch', key=key + '_d')
+                        st.plotly_chart(lock(f2), width='stretch', key=key + '_d', config=PLOT_CFG)
 
                 cL, cR = st.columns(2)
                 with cL:
