@@ -569,8 +569,9 @@ if raw_df is not None:
                         del st.session_state[k]
 
             f1, f2, f3, f4 = st.columns([1, 1, 4, 1.3])
-            Y = f1.selectbox("연도", [DY, DY + 1], format_func=lambda x: f"{x}년", key='pl_year', label_visibility='collapsed')
-            M = f2.selectbox("월", list(range(1, 13)), index=TARGET_M - 1, format_func=lambda x: f"{x}월", key='pl_month', label_visibility='collapsed')
+            _nxt = NOW_M == 12                                # 12월에는 다음 해 1월 계획이 기본값
+            Y = f1.selectbox("연도", [DY, DY + 1], index=1 if _nxt else 0, format_func=lambda x: f"{x}년", key='pl_year', label_visibility='collapsed')
+            M = f2.selectbox("월", list(range(1, 13)), index=0 if _nxt else TARGET_M - 1, format_func=lambda x: f"{x}월", key='pl_month', label_visibility='collapsed')
             ym = f"{Y}-{M:02d}"
             chip_ph = f3.empty()
             with f4:
