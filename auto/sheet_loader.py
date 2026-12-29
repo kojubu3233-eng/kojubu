@@ -19,6 +19,7 @@ from datetime import datetime
 
 # 구분 표기 통일: 시트 표기 -> 기존 data.xlsx 표기
 CATEGORY_MAP = {"국": "국/탕"}
+LEGACY_YEAR = 2026   # 연도 표기 없는 과거 시트(1~9월 '데이터') 건의 연도
 
 
 def _to_num(s: pd.Series) -> pd.Series:
@@ -64,10 +65,10 @@ def load_from_sheet():
     for c in ["수량", "단가(Vat별도)", "매출"]:
         df[c] = _to_num(df[c])
 
-    # 올해 데이터만 (연도가 명시된 다른 연도 건은 월이 겹쳐 합산되므로 제외)
+    # 연도 구분: 납품일에 연도가 명시된 건은 그 연도, '10월 01일'처럼 연도 없는 과거 시트 건은 LEGACY_YEAR(2026)
     this_year = datetime.now(KST).year
-    yr = df["납품일"].map(year_of)
-    df = df[yr.isna() | (yr == this_year)].copy()
+    df["연도"] = df["납품일"].map(year_of).fillna(LEGACY_YEAR).astype(int)
+    cur = df["연도"] == this_year
 
     if "예정매출" in df.columns:   # 확정/예정 병행 형식
         df["예정매출"] = _to_num(df["예정매출"]).fillna(0)
@@ -76,13 +77,19 @@ def load_from_sheet():
             override = st.secrets.get("CLOSED_THROUGH_MONTH")
         except Exception:
             override = None
-        closed = closed_through_month(override) if override not in (None, "") else detect_closed_month(df)
+        if override not in (None, ""):
+            closed = closed_through_month(override)
+        elif cur.any():
+            closed = detect_closed_month(df[cur])          # 올해 데이터만으로 마감 월 판단
+        else:
+            closed = closed_through_month()
         confirmed = df["매출"].fillna(0) > 0
-        use_plan = (df["납품일"].map(month_of) > closed) & ~confirmed & (df["예정매출"] > 0)
+        is_open = (df["연도"] > this_year) | (cur & (df["납품일"].map(month_of) > closed))   # 지난 연도는 확정 건만
+        use_plan = is_open & ~confirmed & (df["예정매출"] > 0)
         df.loc[use_plan, "매출"] = df.loc[use_plan, "예정매출"]
         df.loc[use_plan, "수량"] = df.loc[use_plan, "예정수량"]
         df = df[confirmed | use_plan]
-        df = df[["납품일", "부대명", "구분", "품목", "수량", "단가(Vat별도)", "매출"]]
+        df = df[["납품일", "부대명", "구분", "품목", "수량", "단가(Vat별도)", "매출", "연도"]]
     else:
         closed = closed_through_month()
     return df[df["매출"].fillna(0) > 0].reset_index(drop=True), closed

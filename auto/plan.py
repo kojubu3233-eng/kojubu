@@ -5,6 +5,7 @@
 """
 import calendar
 import html
+from auto.units import ml
 import json
 from datetime import date, datetime
 
@@ -154,7 +155,7 @@ def recommend(pv: pd.DataFrame, base: int, closed: int, fmt, topn: int = 5) -> l
     def v(u, m):
         return float(pv.at[u, m]) if m in pv.columns else 0.0
 
-    upto = [m for m in cols if m <= base]
+    upto = [m for m in cols if 1 <= m <= base]      # 누적은 해당 연도(1월~) 기준, 전년 월(<=0)은 전월·추세 비교에만 사용
     if not upto:
         return []
     cum = pv[upto].sum(axis=1)
@@ -173,14 +174,14 @@ def recommend(pv: pd.DataFrame, base: int, closed: int, fmt, topn: int = 5) -> l
         cur, p = v(u, base), v(u, prev)
         if a > 0 and a > b > c:
             score += 3
-            why.append(("down", "3개월 연속 하락", f"{prev - 2}→{prev}월 {fmt(a)}→{fmt(b)}→{fmt(c)} ({(c - a) / a * 100:+.0f}%)"))
+            why.append(("down", "3개월 연속 하락", f"{ml(prev - 2)}→{ml(prev)} {fmt(a)}→{fmt(b)}→{fmt(c)} ({(c - a) / a * 100:+.0f}%)"))
         if p > 0 and cur < p * 0.5:
             score += 3
             why.append(("down", f"{base}월 {lbl} " + ("없음" if cur == 0 else "급감"),
-                        f"{prev}월 {fmt(p)} → {base}월 {fmt(cur)}" + (f" ({(cur - p) / p * 100:+.0f}%)" if cur else "")))
+                        f"{ml(prev)} {fmt(p)} → {base}월 {fmt(cur)}" + (f" ({(cur - p) / p * 100:+.0f}%)" if cur else "")))
         elif b > 0 and c <= b * 0.7:
             score += 1
-            why.append(("down", "전월 대비 감소", f"{prev - 1}월 {fmt(b)} → {prev}월 {fmt(c)} ({(c - b) / b * 100:+.0f}%)"))
+            why.append(("down", "전월 대비 감소", f"{ml(prev - 1)} {fmt(b)} → {ml(prev)} {fmt(c)} ({(c - b) / b * 100:+.0f}%)"))
         if u in low:
             score += 2
             why.append(("low", "누적 매출 하위", f"1–{base}월 {fmt(cum[u])} · 하위 {topn}곳 · 매출 회복 대상"))

@@ -4,7 +4,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import re
 import numpy as np
-from auto.units import UNIT_MASTER, MIN_DELIVERIES, normalize_unit, delivery_key, closed_through_month
+from auto.units import ml, UNIT_MASTER, MIN_DELIVERIES, normalize_unit, delivery_key, closed_through_month, year_of
 import plotly.io as pio
 from datetime import datetime, timedelta, timezone
 
@@ -107,6 +107,24 @@ def load_data():
 
 raw_df, sheet_closed = load_data()
 
+KST = timezone(timedelta(hours=9))
+NOW_Y, NOW_M = datetime.now(KST).year, datetime.now(KST).month
+if raw_df is not None:
+    raw_df = raw_df.copy()
+    if '연도' not in raw_df.columns:                       # data.xlsx(연도 표기 없음) = 2026년
+        raw_df['연도'] = raw_df.iloc[:, 0].map(year_of).fillna(2026).astype(int)
+    _ys = sorted(int(y) for y in raw_df['연도'].dropna().unique())
+    SY = NOW_Y if NOW_Y in _ys else (_ys[-1] if _ys else NOW_Y)
+    _ys = _ys or [NOW_Y]
+    _yc, _ = st.columns([1, 5])                            # 연도 선택 (새 해 매출이 시트에 들어오면 자동으로 항목 추가)
+    SY = _yc.selectbox("분석 연도", _ys, index=_ys.index(SY), format_func=lambda x: f"{x}년", key='sales_year')
+    raw_prev = raw_df[raw_df['연도'] == SY - 1].drop(columns='연도')   # 전년 데이터 (1월 전월·추세·분기 비교용)
+    raw_df = raw_df[raw_df['연도'] == SY].drop(columns='연도')
+    if SY < NOW_Y:
+        sheet_closed = 12                                  # 지난 연도는 전부 마감
+    elif SY > NOW_Y:
+        sheet_closed = 0
+
 if raw_df is not None:
     try:
         df = raw_df.copy()
@@ -146,11 +164,26 @@ if raw_df is not None:
         df['월'] = df['납품일'].apply(extract_month_safely).astype(int)
         df = df[df['월'].between(1, 12)].sort_values('월')
 
+        # ── 전년 데이터 (부대별 분석의 전월·추세·분기 비교용; 월 번호는 전년 12월=0, 11월=-1 … 로 이어 붙임) ──
+        dp = raw_prev.copy()
+        if len(dp.columns) >= 7:
+            dp = dp.iloc[:, :7]
+            dp.columns = ['납품일', '부대명', '구분', '품목', '수량', '단가(Vat별도)', '매출']
+            for col in ['납품일', '부대명']:
+                dp[col] = dp[col].astype(str).str.strip()
+            dp['부대명'] = dp['부대명'].map(normalize_unit)
+            dp['매출'] = pd.to_numeric(dp['매출'].astype(str).str.replace(',', '', regex=False), errors='coerce').fillna(0)
+            dp['월'] = dp['납품일'].apply(extract_month_safely).astype(int)
+            dp = dp[dp['월'].between(1, 12) & dp['부대명'].isin(UNIT_MASTER)].copy()
+            dp['_납품키'] = f"{SY - 1}-" + dp['납품일'].map(delivery_key)
+        else:
+            dp = pd.DataFrame(columns=['부대명', '월', '매출', '_납품키'])
+
         # ── 부대별 분석 대상: 부대별정보에 있는 부대 중 연간 납품 3회 이상 ──
         # (합계 매출에는 모든 거래처 포함 / 부대별 세분화에서만 제외)
         df['_납품키'] = df['납품일'].map(delivery_key)
         in_master = df[df['부대명'].isin(UNIT_MASTER)]
-        delivery_cnt = in_master.groupby('부대명')['_납품키'].nunique()
+        delivery_cnt = in_master.groupby('부대명')['_납품키'].nunique().add(dp.groupby('부대명')['_납품키'].nunique(), fill_value=0).astype(int)   # 전년 납품 횟수 포함(연초에 대상 부대가 줄지 않도록)
         valid_unit_names = delivery_cnt[delivery_cnt >= MIN_DELIVERIES].index
         df_unit = in_master[in_master['부대명'].isin(valid_unit_names)]
 
@@ -158,7 +191,7 @@ if raw_df is not None:
         few_delivery = delivery_cnt[delivery_cnt < MIN_DELIVERIES]
         _closed = sheet_closed if sheet_closed is not None else closed_through_month()
         st.sidebar.markdown("---")
-        st.sidebar.caption(f"{_closed}월까지(마감): 확정 매출 · {_closed + 1}월부터(미마감): 확정+예정")
+        st.sidebar.caption(f"{_closed}월까지(마감): 확정 매출 · {_closed + 1}월부터(미마감): 확정+예정" if _closed else "전 월 미마감: 확정+예정")
         with st.sidebar.expander(f"부대별 분석 대상 {len(valid_unit_names)}개 부대"):
             st.caption(
             f"- 합계 매출에만 포함(부대별정보에 없음): "
@@ -167,9 +200,7 @@ if raw_df is not None:
             + (", ".join(f"{k}({v}회)" for k, v in few_delivery.items()) or "없음")
             )
 
-        KST = timezone(timedelta(hours=9))
-        NOW_M = datetime.now(KST).month
-        TARGET_M = min(NOW_M + 1, 12)   # 기준(당월) = 다음 달 예정월 (예: 11월 현재 → 12월)
+        TARGET_M = min(NOW_M + 1, 12) if SY == NOW_Y else (12 if SY < NOW_Y else 1)   # 기준(당월) = 다음 달 예정월 (예: 11월 현재 → 12월)
         months_all = sorted(int(m) for m in df['월'].unique())
         HI, MID, LO = '상위', '중위', '하위'
         GRADE_BG = {HI: 'background-color: rgba(229,83,75,0.14)', LO: 'background-color: rgba(59,142,234,0.14)'}
@@ -204,8 +235,10 @@ if raw_df is not None:
             st.dataframe(styled(d, num_cols, pct_cols), **kw)
 
 
-        unit_pivot_raw = df_unit.pivot_table(index='부대명', columns='월', values='매출', aggfunc='sum', fill_value=0)
-        unit_pivot_raw = unit_pivot_raw.reindex(columns=months_all, fill_value=0)
+        _dp = dp[dp['부대명'].isin(valid_unit_names)].assign(월=lambda x: x['월'] - 12)   # 전년 월 = 월-12 (≤0)
+        _ext = pd.concat([df_unit[['부대명', '월', '매출']], _dp[['부대명', '월', '매출']]])
+        unit_pivot_raw = _ext.pivot_table(index='부대명', columns='월', values='매출', aggfunc='sum', fill_value=0)
+        unit_pivot_raw = unit_pivot_raw.reindex(columns=sorted(set(months_all) | set(_dp['월'].astype(int))), fill_value=0)
         unit_pivot_raw.columns = [int(c) for c in unit_pivot_raw.columns]
 
         tab1, tab2, tab3 = st.tabs(["매출 현황", "영업 전략 인사이트", "영업계획 월력"])
@@ -219,7 +252,7 @@ if raw_df is not None:
             cur_m = max([m for m in months_all if m <= TARGET_M] or [months_all[-1]])
             best_m = int(monthly.idxmax())
             k1, k2, k3, k4 = st.columns(4)
-            k1.markdown(kpi("올해 누적 매출", man(total), f"{total:,.0f}원", ACCENT), unsafe_allow_html=True)
+            k1.markdown(kpi(f"{SY}년 누적 매출", man(total), f"{total:,.0f}원", ACCENT), unsafe_allow_html=True)
             k2.markdown(kpi(f"{cur_m}월 매출", man(monthly.get(cur_m, 0)),
                             "확정+예정 (미마감)" if cur_m > _closed else "확정 (마감)"), unsafe_allow_html=True)
             k3.markdown(kpi("월평균 매출", man(monthly[monthly.index <= cur_m].mean()), f"1~{cur_m}월 기준"), unsafe_allow_html=True)
@@ -405,51 +438,52 @@ if raw_df is not None:
             if len(m3) == 3:
                 a_, b_, c_ = m3
                 seq = [(u, _v(u, a_), _v(u, b_), _v(u, c_)) for u in units_all]
-                cols3 = ['부대명', f'{a_}월', f'{b_}월', f'{c_}월', '증감률']
+                cols3 = ['부대명', f'{ml(a_)}', f'{ml(b_)}', f'{ml(c_)}', '증감률']
                 dn = sorted([x for x in seq if x[1] > x[2] > x[3] and x[1] > 0], key=lambda x: (x[3] - x[1]) / x[1])
                 upx = sorted([x for x in seq if 0 < x[1] < x[2] < x[3]], key=lambda x: -(x[3] - x[1]) / x[1])
-                add("3개월 연속 하락 부대", f"{a_}월 → {b_}월 → {c_}월 매출이 계속 감소 · 우선 방문 대상", ["부대", "매출 추이", "증감"],
+                add("3개월 연속 하락 부대", f"{ml(a_)} → {ml(b_)} → {ml(c_)} 매출이 계속 감소 · 우선 방문 대상", ["부대", "매출 추이", "증감"],
                     [[_name(u), f"{man(x)} → {man(y)} → {man(z)}", _pct(x, z)] for u, x, y, z in dn],
                     _full([[u, x, y, z, _rate(x, z)] for u, x, y, z in dn], cols3), cols3[1:4], ['증감률'])
-                add("3개월 연속 상승 부대", f"{a_}월 → {b_}월 → {c_}월 매출이 계속 증가 · 품목 확대 제안 대상", ["부대", "매출 추이", "증감"],
+                add("3개월 연속 상승 부대", f"{ml(a_)} → {ml(b_)} → {ml(c_)} 매출이 계속 증가 · 품목 확대 제안 대상", ["부대", "매출 추이", "증감"],
                     [[_name(u), f"{man(x)} → {man(y)} → {man(z)}", _pct(x, z)] for u, x, y, z in upx],
                     _full([[u, x, y, z, _rate(x, z)] for u, x, y, z in upx], cols3), cols3[1:4], ['증감률'])
             if prev - 1 in unit_pivot_raw.columns and prev in unit_pivot_raw.columns:
                 pr = [(u, _v(u, prev - 1), _v(u, prev)) for u in units_all]
-                colsd = ['부대명', f'{prev - 1}월', f'{prev}월', '증감액', '증감률']
+                colsd = ['부대명', f'{ml(prev - 1)}', f'{ml(prev)}', '증감액', '증감률']
                 dd_ = sorted([x for x in pr if x[2] < x[1]], key=lambda x: x[2] - x[1])
                 uu_ = sorted([x for x in pr if x[2] > x[1]], key=lambda x: x[1] - x[2])
-                add("전월 대비 감소 상위", f"{prev - 1}월 → {prev}월 감소액이 큰 순", ["부대", "매출", "감소"],
+                add("전월 대비 감소 상위", f"{ml(prev - 1)} → {ml(prev)} 감소액이 큰 순", ["부대", "매출", "감소"],
                     [[_name(u), f"{man(x)} → {man(y)}", f"<span class='neg'>-{man(x - y)}</span> ({_pct(x, y)})"] for u, x, y in dd_],
                     _full([[u, x, y, y - x, _rate(x, y)] for u, x, y in dd_], colsd), colsd[1:4], ['증감률'])
-                add("전월 대비 상승 상위", f"{prev - 1}월 → {prev}월 증가액이 큰 순 · 추가 제안 대상", ["부대", "매출", "증가"],
+                add("전월 대비 상승 상위", f"{ml(prev - 1)} → {ml(prev)} 증가액이 큰 순 · 추가 제안 대상", ["부대", "매출", "증가"],
                     [[_name(u), f"{man(x)} → {man(y)}", f"<span class='pos'>+{man(y - x)}</span> ({_pct(x, y)})"] for u, x, y in uu_],
                     _full([[u, x, y, y - x, _rate(x, y)] for u, x, y in uu_], colsd), colsd[1:4], ['증감률'])
             nxl = sorted([(u, _v(u, prev), _v(u, base)) for u in units_all if _v(u, prev) > 0 and _v(u, base) < _v(u, prev) * 0.5],
                          key=lambda x: -x[1])
             lbl = '예정' if base > _closed else '매출'
-            colsn = ['부대명', f'{prev}월', f'{base}월', '증감률']
-            add(f"{base}월 {lbl} 없음·급감", f"{prev}월 매출은 있으나 {base}월 {lbl}이 없거나 50% 미만 · 발주 확인 필요", ["부대", f"{prev}월", f"{base}월"],
+            colsn = ['부대명', f'{ml(prev)}', f'{base}월', '증감률']
+            add(f"{base}월 {lbl} 없음·급감", f"{ml(prev)} 매출은 있으나 {base}월 {lbl}이 없거나 50% 미만 · 발주 확인 필요", ["부대", f"{ml(prev)}", f"{base}월"],
                 [[_name(u), man(x), "<span class='neg'>없음</span>" if y == 0 else f"{man(y)} ({_pct(x, y)})"] for u, x, y in nxl],
                 _full([[u, x, y, _rate(x, y)] for u, x, y in nxl], colsn), colsn[1:3], ['증감률'])
             nxu = sorted([(u, _v(u, prev), _v(u, base)) for u in units_all
                           if _v(u, base) > 0 and (_v(u, prev) == 0 or _v(u, base) >= _v(u, prev) * 1.5)], key=lambda x: -(x[2] - x[1]))
-            add(f"{base}월 {lbl} 급증", f"{prev}월 대비 {base}월 {lbl}이 50% 이상 증가 · 신규 포함", ["부대", f"{prev}월", f"{base}월"],
+            add(f"{base}월 {lbl} 급증", f"{ml(prev)} 대비 {base}월 {lbl}이 50% 이상 증가 · 신규 포함", ["부대", f"{ml(prev)}", f"{base}월"],
                 [[_name(u), man(x), f"{man(y)} ({_pct(x, y)})"] for u, x, y in nxu],
                 _full([[u, x, y, _rate(x, y)] for u, x, y in nxu], colsn), colsn[1:3], ['증감률'])
             # 분기 (기준 월이 속한 분기 vs 전 분기)
             _qmap = {1: [1, 2, 3], 2: [4, 5, 6], 3: [7, 8, 9], 4: [10, 11, 12]}
             _qn = (base - 1) // 3 + 1
             _qm = [m for m in _qmap[_qn] if m in unit_pivot_raw.columns]
-            _pm = [m for m in _qmap.get(_qn - 1, []) if m in unit_pivot_raw.columns]
+            _pm = [m for m in (_qmap[_qn - 1] if _qn > 1 else [-2, -1, 0]) if m in unit_pivot_raw.columns]   # 1분기의 전 분기 = 전년 4분기
             if _qm and _pm:
                 qa = unit_pivot_raw[_pm].sum(axis=1)
                 qb = unit_pivot_raw[_qm].sum(axis=1)
                 qr = [(u, float(qa[u]), float(qb[u]), _rate(float(qa[u]), float(qb[u]))) for u in units_all if qa[u] > 0]
                 qup = sorted([r for r in qr if r[3] > 0], key=lambda r: -r[3])
                 qdn = sorted([r for r in qr if r[3] < 0], key=lambda r: r[3])
-                qnote = f"{_qn - 1}분기 → {_qn}분기({_qm[0]}~{_qm[-1]}월" + (" · 미마감 월 예정 포함" if any(m > _closed for m in _qm) else "") + ")"
-                colsq = ['부대명', f'{_qn - 1}분기 합계', f'{_qn}분기 합계'] + [f'{m}월' for m in _qm] + ['증감률']
+                _pql = f"{_qn - 1}분기" if _qn > 1 else "전년 4분기"
+                qnote = f"{_pql} → {_qn}분기({_qm[0]}~{_qm[-1]}월" + (" · 미마감 월 예정 포함" if any(m > _closed for m in _qm) else "") + ")"
+                colsq = ['부대명', f'{_pql} 합계', f'{_qn}분기 합계'] + [f'{m}월' for m in _qm] + ['증감률']
 
                 def _qrows(lst):
                     return [[u, x, y] + [_v(u, m) for m in _qm] + [r] for u, x, y, r in lst]
@@ -468,16 +502,16 @@ if raw_df is not None:
                     [[_name(u)] + [man(_v(u, m)) for m in _qm] + [f"{r:.0f}%"] for u, r in swl],
                     _full([[u] + [_v(u, m) for m in _qm] + [r] for u, r in swl], colss), colss[1:-1], ['등락폭'])
             # 중점 부대
-            colsf = ['부대명', '누적매출', '월평균', f'{prev}월', f'{base}월', '증감률']
+            colsf = ['부대명', '누적매출', '월평균', f'{ml(prev)}', f'{base}월', '증감률']
 
             def _frows(lst):
                 return [[u, float(cum[u]), float(cum[u]) / max(len(upto), 1), _v(u, prev), _v(u, base), _rate(_v(u, prev), _v(u, base))] for u in lst]
             low_all = list(_pos.index)
             top_all = list(_steady.index)
-            add("집중 관리 · 매출 하위 부대", f"1–{base}월 누적 매출이 가장 낮은 {len(focus_low)}곳 · 매출 회복 영업 대상", ["부대", f"{prev}월", f"{base}월", "증감"],
+            add("집중 관리 · 매출 하위 부대", f"1–{base}월 누적 매출이 가장 낮은 {len(focus_low)}곳 · 매출 회복 영업 대상", ["부대", f"{ml(prev)}", f"{base}월", "증감"],
                 [[_name(u), man(_v(u, prev)), man(_v(u, base)), _pct(_v(u, prev), _v(u, base))] for u in focus_low],
                 _full(_frows(low_all), colsf), colsf[1:5], ['증감률'])
-            add("핵심 유지 · 꾸준히 높은 부대", f"매출 발생 월 80% 이상 + 누적 상위 {len(focus_top)}곳 · 이탈 방지 대상", ["부대", f"{prev}월", f"{base}월", "증감"],
+            add("핵심 유지 · 꾸준히 높은 부대", f"매출 발생 월 80% 이상 + 누적 상위 {len(focus_top)}곳 · 이탈 방지 대상", ["부대", f"{ml(prev)}", f"{base}월", "증감"],
                 [[_name(u), man(_v(u, prev)), man(_v(u, base)), _pct(_v(u, prev), _v(u, base))] for u in focus_top],
                 _full(_frows(top_all), colsf), colsf[1:5], ['증감률'])
             for s_ in specs:
@@ -513,7 +547,7 @@ if raw_df is not None:
             with st.expander("전체 부대 매출표 (누적·월평균·전월·당월)"):
                 t = pd.DataFrame({'부대명': cum.index, '등급': grade.values, '누적매출': cum.values,
                                   '월평균': (cum / max(len(upto), 1)).values})
-                pcol, ccol = f"{prev}월(전월)", f"{base}월(당월)"
+                pcol, ccol = f"{ml(prev)}(전월)", f"{base}월(당월)"
                 t[pcol] = prv.reindex(cum.index).fillna(0).values
                 t[ccol] = cur.reindex(cum.index).fillna(0).values
                 t['증감률'] = pd.to_numeric(np.where(t[pcol] > 0, (t[ccol] - t[pcol]) / t[pcol].replace(0, np.nan) * 100, np.nan), errors='coerce')

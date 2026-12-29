@@ -50,6 +50,12 @@ def month_of(val) -> int:
     return int(k[:2]) if re.match(r"^\d{2}-\d{2}$", k) else 0
 
 
+def ml(m: int) -> str:
+    """월 번호 -> 표기. 1~12는 'N월', 전년 월은 0=전년12월, -1=전년11월 …"""
+    m = int(m)
+    return f"{m}월" if m >= 1 else f"전년{(m - 1) % 12 + 1}월"
+
+
 def year_of(val):
     """납품일에 연도가 명시돼 있으면 연도, 없으면 None ('10월 01일' 형식)."""
     m = re.search(r"(20\d{2})-\d{1,2}-\d{1,2}", str(val))
