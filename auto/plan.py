@@ -170,18 +170,18 @@ def recommend(pv: pd.DataFrame, base: int, closed: int, fmt, topn: int = 5) -> l
         if cum[u] <= 0:
             continue
         score, why = 0, []
-        a, b, c = v(u, prev - 2), v(u, prev - 1), v(u, prev)
+        a, b, c = v(u, base - 2), v(u, base - 1), v(u, base)   # 기준 월(예정 포함)까지 3개월
         cur, p = v(u, base), v(u, prev)
         if a > 0 and a > b > c:
             score += 3
-            why.append(("down", "3개월 연속 하락", f"{ml(prev - 2)}→{ml(prev)} {fmt(a)}→{fmt(b)}→{fmt(c)} ({(c - a) / a * 100:+.0f}%)"))
+            why.append(("down", "3개월 연속 하락", f"{ml(base - 2)}→{ml(base)} {fmt(a)}→{fmt(b)}→{fmt(c)} ({(c - a) / a * 100:+.0f}%)"))
         if p > 0 and cur < p * 0.5:
             score += 3
             why.append(("down", f"{base}월 {lbl} " + ("없음" if cur == 0 else "급감"),
                         f"{ml(prev)} {fmt(p)} → {base}월 {fmt(cur)}" + (f" ({(cur - p) / p * 100:+.0f}%)" if cur else "")))
         elif b > 0 and c <= b * 0.7:
             score += 1
-            why.append(("down", "전월 대비 감소", f"{ml(prev - 1)} {fmt(b)} → {ml(prev)} {fmt(c)} ({(c - b) / b * 100:+.0f}%)"))
+            why.append(("down", "전월 대비 감소", f"{ml(base - 1)} {fmt(b)} → {ml(base)} {fmt(c)} ({(c - b) / b * 100:+.0f}%)"))
         if u in low:
             score += 2
             why.append(("low", "누적 매출 하위", f"1–{base}월 {fmt(cum[u])} · 하위 {topn}곳 · 매출 회복 대상"))
